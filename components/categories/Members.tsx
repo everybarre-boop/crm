@@ -23,6 +23,7 @@ import {
 } from '@/lib/members';
 import { useToast } from '@/components/ui/Toast';
 import { Modal } from '@/components/ui/Modal';
+import { BranchTags, branchesOfTickets } from '@/components/ui/BranchTags';
 import { btn, input, spinner } from '@/components/ui/styles';
 
 export default function Members() {
@@ -66,6 +67,8 @@ export default function Members() {
         (수강권명+수강권시작일)별로 접어서 센다. 그래서 수강권명·수강권시작일도 받아 온다. */
   const [personTotals, setPersonTotals] = useState<Map<string, number> | null>(null);
   const [personKeyOf, setPersonKeyOf] = useState<((r: Record<string, unknown>) => string) | null>(null);
+  // 사람별 보유 수강권의 지점들 — 이름 옆 꼬리표용(이 행이 아니라 이 사람의 전 수강권 기준)
+  const [personBranches, setPersonBranches] = useState<Map<string, string[]> | null>(null);
   const [indexError, setIndexError] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0); // 수정/삭제 후 인덱스 재계산용
 
@@ -88,13 +91,19 @@ export default function Members() {
           else byPerson.set(k, [r]);
         }
         const totals = new Map<string, number>();
-        for (const [k, rows] of byPerson) totals.set(k, personUsedCount(rows));
+        const branches = new Map<string, string[]>();
+        for (const [k, rows] of byPerson) {
+          totals.set(k, personUsedCount(rows));
+          branches.set(k, branchesOfTickets(rows.map((r) => r.수강권명)));
+        }
         setPersonKeyOf(() => keyOf);
+        setPersonBranches(branches);
         setPersonTotals(totals);
         setIndexError(false);
       } catch {
         if (alive) {
           setPersonTotals(null);
+          setPersonBranches(null);
           setIndexError(true);
         }
       }
@@ -524,6 +533,15 @@ export default function Members() {
                   {COLUMNS.map((c) => (
                     <td key={c} className="border-b border-[#eef0f4] px-3 py-[10px]">
                       {NUM_COLS.has(c) ? fmtNum(r[c]) : (r[c] ?? '')}
+                      {c === '이름' && (
+                        <BranchTags
+                          branches={
+                            personBranches && personKeyOf
+                              ? personBranches.get(personKeyOf(r))
+                              : branchesOfTickets([r.수강권명]) // 인덱스 로딩 전엔 이 행의 지점만
+                          }
+                        />
+                      )}
                     </td>
                   ))}
                   {/* 이 행이 아니라 "이 사람"의 전 지점 합계. 실패 시 '—'(로딩 '…' 과 구분) */}

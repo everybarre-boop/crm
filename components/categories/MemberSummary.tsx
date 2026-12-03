@@ -21,6 +21,7 @@ import {
 import { SALES_TABLE } from '@/lib/sales';
 import { sb } from '@/lib/supabase';
 import { Modal } from '@/components/ui/Modal';
+import { BranchTags, branchesOfTickets } from '@/components/ui/BranchTags';
 import { btn, input, card, spinner } from '@/components/ui/styles';
 
 /* ======================================================================
@@ -475,6 +476,7 @@ export default function MemberSummary() {
                     >
                       <td className="border-b border-[#eef0f4] px-3 py-[10px] font-semibold">
                         {p.이름 || '(이름없음)'}
+                        <BranchTags branches={branchesOfTickets(p.members.map((m) => m.수강권명))} />
                         <span
                           className={`ml-[6px] rounded-[6px] px-[6px] py-[2px] text-[11px] ${
                             p.활성 ? 'bg-[#e6f4ea] text-[#137333]' : 'bg-[#eef1f6] text-muted'
@@ -545,7 +547,9 @@ function DetailModal({ person, onClose }: { person: Person; onClose: () => void 
   return (
     <Modal open onClose={onClose}>
       <h3 className="m-0 mb-1 text-[18px]">
-        {person.이름 || '(이름없음)'} <span className="text-[13px] text-muted">{person.연락처}</span>
+        {person.이름 || '(이름없음)'}
+        <BranchTags branches={branchesOfTickets(person.members.map((m) => m.수강권명))} />{' '}
+        <span className="text-[13px] text-muted">{person.연락처}</span>
       </h3>
       <div className="mb-4 flex gap-[14px] text-[13px] text-muted">
         <span>

@@ -22,6 +22,7 @@ import {
   type Reaction,
 } from '@/lib/crm';
 import { Modal } from '@/components/ui/Modal';
+import { BranchTags, branchesOfTickets } from '@/components/ui/BranchTags';
 import DayRangePicker from '@/components/ui/DayRangePicker';
 import { useToast } from '@/components/ui/Toast';
 import { btn, input, spinner } from '@/components/ui/styles';
@@ -393,7 +394,10 @@ export default function Crm() {
                           <input type="checkbox" checked={sel.has(r.id)} onChange={() => toggle(r.id)} />
                         </td>
                         <td className={td}>
-                          <div className="font-semibold">{r.이름}</div>
+                          <div className="font-semibold">
+                            {r.이름}
+                            <BranchTags branches={branchesOfTickets([r.수강권명])} />
+                          </div>
                           <div className="text-[12px] text-muted">
                             {[r.수업시간, r.수업명].filter(Boolean).join(' ')}
                           </div>
@@ -502,7 +506,10 @@ export default function Crm() {
                   dormantView.map((d) => (
                     <tr key={d.person_key} className="hover:bg-[#fafbfc]">
                       <td className={td}>
-                        <div className="font-semibold">{d.이름}</div>
+                        <div className="font-semibold">
+                          {d.이름}
+                          <BranchTags branches={branchesOfTickets((d.보유수강권 || []).map((t) => t.수강권명))} />
+                        </div>
                         <div className="text-[12px] text-muted">
                           {d.마지막지점 || '—'} · {d.연락처 || '연락처 없음'}
                         </div>
