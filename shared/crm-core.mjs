@@ -355,6 +355,27 @@ export function dateKST(offsetDays = 0, base = new Date()) {
   return kst.toISOString().slice(0, 10);
 }
 
+/* ----------------------------------------------------------------------
+   예약(schedule) 실행의 기준 시각 — "어느 날 밤의 실행인가"
+   ----------------------------------------------------------------------
+   cron 은 KST 21~23시에 걸려 있지만 GitHub 디스패치가 몇 시간씩 늦는다(실측 최대
+   13.7시간: 21:07 예정 → 다음날 10:49 시작). 지금 시각으로 "오늘"을 잡으면 자정을
+   넘긴 실행이 D+1 이 아니라 D+2 를 보내고, **D+1 은 영영 빠진다**.
+   🔥 2026-12-03: 23:59:58 에 시작한 실행이 npm ci 후 자정을 넘겨 12-05 를 대상으로
+      잡았고, 12-04 금요일 멘트가 통째로 빠질 뻔했다.
+   그래서 KST cutoffHour(기본 15시) 이전에 시작한 예약 실행은 **전날 밤 실행**으로 본다.
+   수동 실행은 건드리지 않는다(target_date 로 직접 지정하는 경로가 있다).
+   ---------------------------------------------------------------------- */
+export function scheduledRunBase(now = new Date(), cutoffHourKST = 15) {
+  const kstHour = new Date(now.getTime() + 9 * 3600 * 1000).getUTCHours();
+  return kstHour < cutoffHourKST ? new Date(now.getTime() - 24 * 3600 * 1000) : now;
+}
+
+/** 실행 기준 시각. 예약 실행(GITHUB_EVENT_NAME=schedule)만 scheduledRunBase 로 당긴다. */
+export function runBase(now = new Date(), eventName = process.env.GITHUB_EVENT_NAME) {
+  return eventName === 'schedule' ? scheduledRunBase(now) : now;
+}
+
 /** 'YYYY-MM-DD' + n일 → 'YYYY-MM-DD'. (UTC 로 계산해 타임존 영향 없음) */
 export function addDays(ymd, n) {
   const v = ymdNum(ymd);

@@ -35,15 +35,17 @@ import {
 import { makeNeedsYears, planAttendanceReads, readAttendancePlan } from './attcount.mjs';
 import { buildAndSaveCrm, postCrmToSlack } from './crm.mjs';
 import { notifyOps } from './slack.mjs';
-import { branchOf, dateKST } from '../shared/crm-core.mjs';
+import { branchOf, dateKST, runBase } from '../shared/crm-core.mjs';
 import { toAttendanceRecords, toReservationRecord } from './studiomate/normalize.mjs';
 
 const OUT_DIR = 'automation/out';
 const NOTIFIED_MARKER = `${OUT_DIR}/.notified`;
 
 /** 실행 기준 "오늘"(KST). MOCK_DATE 로 고정할 수 있다 — 날짜 의존 규칙 재현에 필수. */
+// 예약 실행은 프로세스 시작 시각이 아니라 "어느 날 밤의 실행인가"로 날짜를 잡는다(runBase 주석 참고).
+const BASE = env.MOCK_DATE ? new Date(`${env.MOCK_DATE}T12:00:00Z`) : runBase();
 function todayKST() {
-  return env.MOCK_DATE || dateKST(0);
+  return env.MOCK_DATE || dateKST(0, BASE);
 }
 
 const failures = [];
@@ -338,9 +340,9 @@ async function main() {
   for (const w of warns) console.warn(`⚠️  ${w}`);
 
   const today = todayKST();
-  const yesterday = dateKST(-1, env.MOCK_DATE ? new Date(`${env.MOCK_DATE}T12:00:00Z`) : new Date());
+  const yesterday = dateKST(-1, BASE);
   const tomorrow =
-    env.TARGET_DATE || dateKST(1, env.MOCK_DATE ? new Date(`${env.MOCK_DATE}T12:00:00Z`) : new Date());
+    env.TARGET_DATE || dateKST(1, BASE);
   const steps = env.STEPS;
   const dryRun = env.DRY_RUN;
 

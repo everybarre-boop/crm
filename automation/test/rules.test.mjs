@@ -19,6 +19,7 @@ import {
   usedCount,
   dateKST,
   daysBetween,
+  runBase,
 } from '../../shared/crm-core.mjs';
 
 const TODAY = '2026-08-05';
@@ -918,6 +919,18 @@ test('dateKST 는 UTC 자정 직후에도 한국 날짜를 준다', () => {
   assert.equal(dateKST(0, new Date('2026-08-05T15:30:00Z')), '2026-08-06');
   assert.equal(dateKST(-1, new Date('2026-08-05T15:30:00Z')), '2026-08-05');
   assert.equal(dateKST(1, new Date('2026-08-05T15:30:00Z')), '2026-08-07');
+});
+
+test('예약 실행이 자정을 넘겨 시작해도 전날 밤의 D+1 을 보낸다', () => {
+  // 2026-12-03 실측: 21:07 예정 실행이 23:59:58 에 시작 → 자정 후 날짜 계산
+  const lateNight = new Date('2026-12-03T15:01:00Z'); // KST 12-04 00:01
+  assert.equal(dateKST(1, runBase(lateNight, 'schedule')), '2026-12-04');
+  // 최대 지연 실측: 다음날 10:49 KST 시작
+  assert.equal(dateKST(1, runBase(new Date('2026-12-01T01:49:00Z'), 'schedule')), '2026-12-01');
+  // 정상 시각(21:07 KST)은 그대로
+  assert.equal(dateKST(1, runBase(new Date('2026-12-03T12:07:00Z'), 'schedule')), '2026-12-04');
+  // 수동 실행은 당기지 않는다
+  assert.equal(dateKST(1, runBase(lateNight, 'workflow_dispatch')), '2026-12-05');
 });
 
 test('daysBetween 은 월·연 경계를 넘어도 맞는다', () => {

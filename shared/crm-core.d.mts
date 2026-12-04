@@ -55,6 +55,8 @@ export function ymdNum(dateStr: unknown): number | null;
 export function ymdText(n: number | null | undefined): string;
 
 export function dateKST(offsetDays?: number, base?: Date): string;
+export function scheduledRunBase(now?: Date, cutoffHourKST?: number): Date;
+export function runBase(now?: Date, eventName?: string): Date;
 export function addDays(ymd: unknown, n: number): string;
 export function daysBetween(a: unknown, b: unknown): number | null;
 

@@ -22,12 +22,13 @@
 //   조회 자체가 실패하면 **재실행 쪽**(should_run=true)으로 답한다. 모르면 도는 게 낫다.
 // ============================================================================
 import { appendFileSync } from 'node:fs';
-import { dateKST } from '../shared/crm-core.mjs';
+import { dateKST, runBase } from '../shared/crm-core.mjs';
 import { env } from './config.mjs';
 import { getAdminClient } from './apply.mjs';
 import { T } from './db.mjs';
 
-const targetDate = env.TARGET_DATE || dateKST(1);
+// run.mjs 와 같은 기준(runBase)을 써야 한다 — 다르면 게이트가 엉뚱한 날짜를 본다.
+const targetDate = env.TARGET_DATE || dateKST(1, runBase());
 
 function answer(shouldRun, reason) {
   console.log(`[guard] ${targetDate} → ${shouldRun ? '실행' : '건너뜀'} · ${reason}`);
