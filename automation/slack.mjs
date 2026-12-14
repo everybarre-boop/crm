@@ -24,7 +24,7 @@ const BLOCK_LIMIT = 45; // 메시지당 blocks 50개 한도 — 넘으면 스레
       반드시 본문의 ok:false 를 확인해야 한다. (가장 흔한 슬랙 연동 사고)
    429(rate limit)는 Retry-After 만큼 기다렸다 재시도한다.
    ---------------------------------------------------------------------- */
-async function call(method, body, { retries = 3 } = {}) {
+export async function call(method, body, { retries = 3 } = {}) {
   if (!env.SLACK_BOT_TOKEN) throw new Error('SLACK_BOT_TOKEN 이 없습니다.');
   for (let attempt = 0; ; attempt++) {
     const res = await fetch(`${API}/${method}`, {
@@ -234,7 +234,7 @@ export async function postBranchDigest({
    ⚠️ 여기에 회원 명단을 넣지 않는다. 미매칭 로그에는 실명이 섞여 있고, ops 채널은
       지점 채널보다 더 넓게 열려 있을 수 있다. **건수만** 보낸다.
    ========================================================================== */
-export async function notifyOps(text, { level = 'error' } = {}) {
+export async function notifyOps(text, { level = 'error', title = '에블바레 일간 자동화' } = {}) {
   const channel = env.SLACK_CHANNEL_OPS;
   if (!channel || !env.SLACK_BOT_TOKEN) {
     console.warn('[slack] SLACK_CHANNEL_OPS/토큰 미설정 — 운영 알림을 보내지 못했습니다.');
@@ -245,7 +245,7 @@ export async function notifyOps(text, { level = 'error' } = {}) {
   try {
     await call('chat.postMessage', {
       channel,
-      text: `${icon} 에블바레 일간 자동화\n${text}${link}`,
+      text: `${icon} ${title}\n${text}${link}`,
       unfurl_links: false,
     });
     return true;

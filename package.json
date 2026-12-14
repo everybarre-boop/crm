@@ -18,6 +18,7 @@
     "daily": "node automation/run.mjs",
     "backfill": "node automation/backfill.mjs",
     "backfill:attcount": "node automation/attcount-backfill.mjs",
+    "retention:cs": "node automation/retention-cs.mjs",
     "test:rules": "node --test automation/test/rules.test.mjs"
   },
   "dependencies": {

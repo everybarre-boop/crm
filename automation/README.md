@@ -117,3 +117,16 @@ npx playwright codegen https://<slug>.studiomate.kr
 | 마일스톤 억제 | 억제 조회에 `대상일자 <> targetDate` — 없으면 재실행 시 자기 자신이 억제 근거가 되어 메시지가 사라진다 |
 | `crm_dormant` | PK upsert + `갱신일` 청소. `최초감지일`은 payload 에 없어 보존됨 |
 | 슬랙 | `crm_slack_posts` UNIQUE → 새 메시지가 아니라 `chat.update` |
+
+## 재등록 안내 CS 멘트 → 지점 cs알림 채널 (2026-12-14)
+
+`npm run retention:cs` · 워크플로 [retention-cs.yml](../.github/workflows/retention-cs.yml) (매주 일 22:07 KST).
+
+- 명단: members 전체 → `shared/retention.mjs` `buildRetentionList` (관리자 페이지 #retention 과 같은 계산).
+- 멘트: 같은 파일의 `buildMessage` = 「이탈 위험 리스트/CS멘트_명세.md」 6절. 문안을 고치면 명세와 함께 고칠 것.
+- 슬랙 표시: 이름 · 만료일 · 잔여/전체 · 회차 · 연락 시점 · 참고 + 복사용 멘트. **번호·인스타는 넣지 않는다**(PII 규칙).
+- 채널: `SLACK_CHANNEL_CS_{OKSU,PANGYO,BANPO,GANGNAM,GWANGGYO,SONGPA}` (채널 ID). 비면 그 지점만 건너뛰고 운영 채널에 경고.
+  cs알림 채널은 비공개이므로 봇을 채널에 초대할 것.
+- 재실행: `crm_slack_posts`(종류 `retention-cs`)에 오늘 `ok` 인 지점은 건너뜀. 다시 보내려면 `FORCE=true`.
+- 제외 회원(직원·대표 계정): Secret `RETENTION_EXCLUDE` (쉼표 구분 이름/번호). 관리자 화면의 제외 목록은 브라우저 localStorage 라 자동화가 못 읽는다.
+- 회원 엑셀 업로드가 7일 넘게 밀리면 메시지와 운영 채널에 경고가 붙는다(그 사이 재등록한 회원이 명단에 남는다).

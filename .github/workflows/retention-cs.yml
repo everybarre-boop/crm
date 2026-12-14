@@ -1,0 +1,74 @@
+# ============================================================================
+# 에블바레 — 재등록 안내(이탈 위험 리스트) CS 멘트를 지점별 cs알림 채널로 (매주 일 22:07 KST)
+# ----------------------------------------------------------------------------
+# automation/retention-cs.mjs 가 members 전체로 명단을 다시 계산하고(관리자 페이지 #retention 과
+# 같은 공식), 「이탈 위험 리스트/CS멘트_명세.md」 6절 멘트를 지점별 채널에 보낸다.
+# 스튜디오메이트 스크랩이 없어 Playwright 가 필요 없다(1~2분).
+#
+# 재실행 안전: crm_slack_posts(종류='retention-cs')에 오늘 '상태=ok' 인 지점은 건너뛴다.
+#
+# 필요한 Secrets (daily-update 와 공유: ADMIN_EMAIL, ADMIN_PASSWORD, SLACK_BOT_TOKEN, SLACK_CHANNEL_OPS)
+#   SLACK_CHANNEL_CS_{OKSU,PANGYO,BANPO,GANGNAM,GWANGGYO,SONGPA}   채널 ID(C…). 비면 그 지점만 건너뛴다
+#   RETENTION_EXCLUDE   (선택) 직원·대표 계정. 쉼표 구분 이름 또는 번호
+# ⚠️ cs알림 채널은 비공개라 **봇(CRM 앱)을 각 채널에 초대**해야 한다(안 하면 not_in_channel).
+# ⚠️ schedule 은 기본 브랜치(main)에 이 파일이 있어야 돈다.
+# ============================================================================
+name: retention-cs
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '발송 없이 멘트만 확인(dry-run)'
+        type: boolean
+        default: true
+      only_branches:
+        description: '특정 지점만 (예: 옥수,판교). 비우면 전체'
+        type: string
+        default: ''
+      force:
+        description: '오늘 이미 보낸 지점도 다시 보냄'
+        type: boolean
+        default: false
+  schedule:
+    # 정각(:00)은 GitHub 이 뒤로 미루는 일이 잦아 7분 비킨다(daily-update.yml 주석 참고)
+    - cron: '7 13 * * 0' # UTC 일 13:07 = KST 일 22:07
+
+concurrency:
+  group: retention-cs
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: Asia/Seoul
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+      ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+      SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+      SLACK_CHANNEL_OPS: ${{ secrets.SLACK_CHANNEL_OPS }}
+      SLACK_CHANNEL_CS_OKSU: ${{ secrets.SLACK_CHANNEL_CS_OKSU }}
+      SLACK_CHANNEL_CS_PANGYO: ${{ secrets.SLACK_CHANNEL_CS_PANGYO }}
+      SLACK_CHANNEL_CS_BANPO: ${{ secrets.SLACK_CHANNEL_CS_BANPO }}
+      SLACK_CHANNEL_CS_GANGNAM: ${{ secrets.SLACK_CHANNEL_CS_GANGNAM }}
+      SLACK_CHANNEL_CS_GWANGGYO: ${{ secrets.SLACK_CHANNEL_CS_GWANGGYO }}
+      SLACK_CHANNEL_CS_SONGPA: ${{ secrets.SLACK_CHANNEL_CS_SONGPA }}
+      RETENTION_EXCLUDE: ${{ secrets.RETENTION_EXCLUDE }}
+      # schedule = 발송, 수동 = 입력값 (daily-update 와 같은 원칙)
+      DRY_RUN: ${{ github.event_name == 'schedule' && 'false' || inputs.dry_run }}
+      ONLY_BRANCHES: ${{ inputs.only_branches }}
+      FORCE: ${{ inputs.force || 'false' }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      # Node 22 이상 — supabase-js 가 내장 WebSocket 을 쓴다(daily-update.yml 주석 참고)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Post retention CS messages
+        run: node automation/retention-cs.mjs

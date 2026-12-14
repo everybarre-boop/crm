@@ -143,6 +143,19 @@ export const BRANCHES = [
   { name: '송파', slack: process.env.SLACK_CHANNEL_SONGPA || '' },
 ].filter((b) => !env.ONLY_BRANCHES.length || env.ONLY_BRANCHES.includes(b.name));
 
+/* 재등록 안내(이탈 위험 리스트) CS 멘트 채널 — automation/retention-cs.mjs.
+   지점명은 shared/retention.mjs 기준이다(청담 수강권은 '강남'으로 잡힌다).
+   비어 있는 지점은 건너뛰고 운영 채널에 경고만 남긴다(송파-cs알림은 2026-12-14 기준 아직 없음).
+   ⚠️ 비공개 채널이면 봇을 채널에 초대해야 한다(안 하면 not_in_channel). */
+export const CS_CHANNELS = [
+  { name: '옥수', slack: process.env.SLACK_CHANNEL_CS_OKSU || '' },
+  { name: '판교', slack: process.env.SLACK_CHANNEL_CS_PANGYO || '' },
+  { name: '반포', slack: process.env.SLACK_CHANNEL_CS_BANPO || '' },
+  { name: '강남', slack: process.env.SLACK_CHANNEL_CS_GANGNAM || '' },
+  { name: '광교', slack: process.env.SLACK_CHANNEL_CS_GWANGGYO || '' },
+  { name: '송파', slack: process.env.SLACK_CHANNEL_CS_SONGPA || '' },
+].filter((b) => !env.ONLY_BRANCHES.length || env.ONLY_BRANCHES.includes(b.name));
+
 /* 스튜디오메이트 사이트 — ⚠️ 지점과 1:1 이 아니다.
    **청담과 판교는 `everybarre` 한 사이트를 같이 쓴다**(일간·룸별 뷰의 룸 컬럼이 지점이다).
    그래서 스크랩 단위는 "지점"이 아니라 "사이트"이고, 각 예약행의 지점은

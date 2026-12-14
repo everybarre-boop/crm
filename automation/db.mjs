@@ -219,6 +219,16 @@ export async function markMessagesSent(ids, { ts, error = null, dryRun }) {
   return n;
 }
 
+/** 재등록 안내 명단 계산용 members 전체 (components/categories/Retention.tsx 의 SELECT_COLS 와 같다). */
+export async function fetchRetentionRows() {
+  const sb = await getAdminClient();
+  return fetchAll(
+    sb,
+    T.members,
+    '이름,연락처,수강권명,수강권시작일,수강권종료일,전체횟수,잔여횟수,결제금액,결제일시',
+  );
+}
+
 /** 지점·일자별 슬랙 메시지 1건. 이미 있으면 그 ts 로 chat.update 한다. */
 export async function getSlackPost({ targetDate, branch, kind = 'daily' }) {
   const sb = await getAdminClient();
