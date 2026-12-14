@@ -10,6 +10,7 @@ import Crm from '@/components/categories/Crm';
 import CrmReport from '@/components/categories/CrmReport';
 import Automation from '@/components/categories/Automation';
 import CsFunnel from '@/components/categories/CsFunnel';
+import Retention from '@/components/categories/Retention';
 
 /* ======================================================================
    카테고리 레지스트리 (기존 admin.html 의 registerCategory 플러그인 구조 이식)
@@ -28,6 +29,7 @@ export const CATEGORIES: Category[] = [
   { id: 'dashboard', label: '대시보드', icon: '📊', Component: Dashboard },
   { id: 'members', label: '회원 관리', icon: '👥', Component: Members },
   { id: 'summary', label: '회원별 집계', icon: '🧾', Component: MemberSummary },
+  { id: 'retention', label: '이탈 위험 리스트', icon: '🚨', Component: Retention },
   { id: 'cs-funnel', label: '체험 퍼널', icon: '🎯', Component: CsFunnel },
   { id: 'crm', label: 'CRM 실행', icon: '💬', Component: Crm },
   { id: 'crm-report', label: 'CRM 성과', icon: '📈', Component: CrmReport },

@@ -37,3 +37,6 @@ test-results/
 Thumbs.db
 desktop.ini
 *.tmp
+
+# 이탈 위험 리스트 원본(회원 PDF·엑셀, 공개 시트 ID가 적힌 명세) — PII
+이탈 위험 리스트/
