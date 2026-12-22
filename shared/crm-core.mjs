@@ -499,7 +499,8 @@ export function slackEscape(s) {
    @param today         'YYYY-MM-DD' (KST)
    @param expectedSites ticketSitesByPerson() 결과(사람 → 수강권이 있는 사이트). 주면 그중
                         **출석 행이 아예 없는 사이트**를 `누락사이트` 로 돌려주고 확실=false 로 한다.
-   @returns (person_key) => { 출석, 확실, 사이트수, 기준일, 누락사이트 } | null
+   @returns (person_key) => { 출석, 확실, 사이트수, 사이트별, 기준일, 누락사이트 } | null
+            사이트별 = [{ site, 출석 }] (출석 많은 순) — 합이 출석과 같다.
    ---------------------------------------------------------------------- */
 
 /* 🔥 사람 → 수강권이 있는 사이트 집합.
@@ -572,13 +573,19 @@ export function makeAttendanceCounter({
     if (!bySite || !bySite.size) return null;
     let 출석 = 0;
     let 가장오래된 = '';
+    const 사이트별 = []; // [{ site, 출석 }] — 합계가 어느 사이트에서 왔는지(멘트의 지점별 내역)
     for (const [site, v] of bySite) {
-      출석 += v.출석수;
+      let n = v.출석수;
       if (!가장오래된 || v.기준일 < 가장오래된) 가장오래된 = v.기준일;
-      if (today && v.기준일 >= today) continue; // 오늘 읽은 값 = 현재값. 더할 게 없다.
-      const dates = 출석행.get(`${person}\u0000${site}`) || [];
-      for (const d of dates) if (d > v.기준일) 출석++;
+      if (!(today && v.기준일 >= today)) {
+        // 오늘 읽은 값 = 현재값이라 더할 게 없다. 옛 값이면 그 사이트의 기준일 이후 출석을 더한다.
+        const dates = 출석행.get(`${person}\u0000${site}`) || [];
+        for (const d of dates) if (d > v.기준일) n++;
+      }
+      출석 += n;
+      사이트별.push({ site, 출석: n });
     }
+    사이트별.sort((a, b) => b.출석 - a.출석 || a.site.localeCompare(b.site));
     // 수강권은 있는데 출석 행이 아예 없는 사이트 — 그 사이트 출석이 합계에서 통째로 빠져 있다
     const 누락사이트 = [...(expectedSites?.get(person) || [])].filter((s) => !bySite.has(s)).sort();
     return {
@@ -590,6 +597,7 @@ export function makeAttendanceCounter({
         !누락사이트.length &&
         [...bySite.values()].every((v) => v.기준일 >= today),
       사이트수: bySite.size,
+      사이트별,
       기준일: 가장오래된,
       누락사이트,
     };

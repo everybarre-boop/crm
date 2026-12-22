@@ -200,6 +200,24 @@ export function crmErrorHint(msg: string): string {
   return m;
 }
 
+/* 사이트 slug → 표시 이름. automation/config.mjs 의 SITES 와 같은 값(앱은 automation 을 import 할 수 없다).
+   모르는 slug 는 그대로 보인다. */
+const SITE_LABEL: Record<string, string> = {
+  everybarre: '청담·판교',
+  'everybarre-gwanggyo': '광교',
+  'everybarre-oksu': '옥수',
+  'everybarre-banpo': '반포',
+  'everybarre-songpa': '송파',
+};
+function siteBreakdownChip(v: unknown): string {
+  if (!v || typeof v !== 'object') return '';
+  const parts = Object.entries(v as Record<string, unknown>)
+    .map(([site, n]) => [SITE_LABEL[site] || site || '기타', Number(n)] as const)
+    .filter(([, n]) => Number.isFinite(n) && n > 0)
+    .sort((a, b) => b[1] - a[1]);
+  return parts.length >= 2 ? parts.map(([l, n]) => `${l} ${n}`).join(' · ') : '';
+}
+
 /** 근거(jsonb)에서 화면에 보여줄 칩 문자열들을 뽑는다. */
 export function evidenceChips(m: Pick<CrmMessage, 'rule_id' | '근거'>): string[] {
   const e = (m.근거 || {}) as Record<string, unknown>;
@@ -212,6 +230,8 @@ export function evidenceChips(m: Pick<CrmMessage, 'rule_id' | '근거'>): string
         // 회차는 사실 단언이라 예약 스냅샷의 실제 출석 수와 대조한 뒤 보낸다(verifyMilestone).
         // 그 대조값을 같이 보여 준다 — 현장에서 "이 숫자 맞아?" 를 되짚을 수 있어야 한다.
         e.관측출석 == null ? '' : `출석기록 ${n('관측출석')}회`,
+        // 여러 사이트 합산이면 사이트별 출석 수 — 강사가 어느 사이트 화면에서 대조할지 알 수 있게
+        siteBreakdownChip(e.사이트별출석),
         e.행수 != null && e.등록건수 != null && Number(e.행수) !== Number(e.등록건수)
           ? `중복행 ${Number(e.행수) - Number(e.등록건수)}건 접음`
           : '',

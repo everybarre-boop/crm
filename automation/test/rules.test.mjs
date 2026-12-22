@@ -1164,6 +1164,83 @@ test('출석근거: 두 사이트 출석 수가 합산된다 (한쪽만 보면 �
   assert.ok(m, '36+13=49 → 내일 50회차인데 안 잡혔다');
   assert.equal(m.규칙키, '50');
   assert.equal(m.근거.출석사이트수, 2);
+  assert.deepEqual(m.근거.사이트별출석, { everybarre: 36, 'everybarre-songpa': 13 });
+  // siteLabel 을 안 넘기면 slug 그대로 — 운영 호출부(automation/crm.mjs)는 반드시 넘긴다
+  assert.match(m.멘트, / · everybarre 36회 \+ everybarre-songpa 13회 합산$/);
+});
+
+/* 반포 김민정 사례(2026-12-22) — 광교 194 + 반포 5 = 199 → 200회차. 반포 강사가 반포 화면만 보면
+   출석 6회라 틀린 멘트로 보였다. 회차는 맞으므로 보내되, 멘트에 지점별 내역을 붙인다. */
+test('출석근거: 여러 사이트 합산이면 멘트에 지점별 내역을 붙인다 (출석 많은 순)', () => {
+  const siteOf = (b) => ({ 광교: 'everybarre-gwanggyo', 반포: 'everybarre-banpo' }[b] || 사이트(b));
+  const label = (s) => ({ 'everybarre-gwanggyo': '광교', 'everybarre-banpo': '반포' }[s] || s);
+  const r = run({
+    memberRows: [mem({ 수강권명: '바레 그룹 20회 (광교)' }), mem({ 수강권명: '바레 그룹 20회(반포)' })],
+    rosterRows: [resv({ 지점: '반포', 수강권명: '바레 그룹 20회(반포)' })],
+    attendanceRows: [
+      att({ site: 'everybarre-banpo', 출석수: 5 }),
+      att({ site: 'everybarre-gwanggyo', 출석수: 194 }),
+    ],
+    siteOfBranch: siteOf,
+    siteLabel: label,
+  });
+  const m = one(r, 'milestone');
+  assert.ok(m, '194+5=199 → 내일 200회차인데 안 잡혔다');
+  assert.equal(m.규칙키, '200');
+  assert.match(m.멘트, /지금까지 199회 · 이번 수업이 200회차\) · 광교 194회 \+ 반포 5회 합산$/);
+  assert.doesNotMatch(m.예시멘트, /합산|광교/, '회원에게 건넬 예시 멘트에는 내역을 붙이지 않는다');
+});
+
+test('출석근거: 수업 지점 사이트 출석이 0 이면 한 사이트여도 내역을 붙인다 (그 화면으로 대조 불가)', () => {
+  const siteOf = (b) => ({ 광교: 'everybarre-gwanggyo', 반포: 'everybarre-banpo' }[b] || 사이트(b));
+  const label = (s) => ({ 'everybarre-gwanggyo': '광교', 'everybarre-banpo': '반포' }[s] || s);
+  const r = run({
+    memberRows: [mem({ 수강권명: '바레 그룹 20회 (광교)' }), mem({ 수강권명: '바레 그룹 20회(반포)' })],
+    rosterRows: [resv({ 지점: '반포', 수강권명: '바레 그룹 20회(반포)' })],
+    attendanceRows: [
+      att({ site: 'everybarre-gwanggyo', 출석수: 199 }),
+      att({ site: 'everybarre-banpo', 출석수: 0 }),
+    ],
+    siteOfBranch: siteOf,
+    siteLabel: label,
+  });
+  const m = one(r, 'milestone');
+  assert.ok(m);
+  assert.equal(m.규칙키, '200');
+  assert.match(m.멘트, /이번 수업이 200회차\) · 광교 199회$/);
+});
+
+test('출석카운터: 사이트별 합 == 출석 (기준일 지난 사이트의 가산 · 0 사이트 포함)', () => {
+  const cnt = makeAttendanceCounter({
+    rows: [
+      att({ site: 'everybarre', 출석수: 30, 기준일: '2026-08-01' }),
+      att({ site: 'everybarre-songpa', 출석수: 0 }),
+    ],
+    reservations: [
+      { person_key: PK, 지점: '청담', 예약일자: '2026-08-03', 예약상태: '출석' },
+      { person_key: PK, 지점: '청담', 예약일자: '2026-07-30', 예약상태: '출석' }, // 기준일 이전 — 안 더한다
+    ],
+    siteOfBranch: 사이트,
+    today: TODAY,
+  });
+  const a = cnt(PK);
+  assert.equal(a.사이트별.reduce((s, x) => s + x.출석, 0), a.출석);
+  assert.deepEqual(a.사이트별, [
+    { site: 'everybarre', 출석: 31 },
+    { site: 'everybarre-songpa', 출석: 0 },
+  ]);
+});
+
+test('출석근거: 한 사이트만 다니면 지점별 내역을 붙이지 않는다', () => {
+  const r = run({
+    memberRows: [mem({ 수강권명: '바레 그룹 20회(청담)' })],
+    rosterRows: [resv()],
+    attendanceRows: [att({ site: 'everybarre', 출석수: 49 })],
+    siteOfBranch: 사이트,
+  });
+  const m = one(r, 'milestone');
+  assert.ok(m);
+  assert.doesNotMatch(m.멘트, /합산/);
 });
 
 /* 임동우 사고(2026-11-26) — 출석 수를 **내일 예약 사이트에서만** 읽어 왔다. 예전에 다닌 사이트는

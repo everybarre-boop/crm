@@ -5,7 +5,7 @@
 // 이 파일은 "DB 에서 읽어와 넘기고, 결과를 저장하고, 슬랙에 뿌리는" 배선만 한다.
 // ============================================================================
 import { buildCrm, mergeRules } from '../shared/crm-rules.mjs';
-import { BRANCHES, env, siteOfBranch } from './config.mjs';
+import { BRANCHES, env, siteLabel, siteOfBranch } from './config.mjs';
 import {
   fetchAttendanceRows,
   fetchCrmInputs,
@@ -61,6 +61,7 @@ export async function buildAndSaveCrm({ rosterRows, today, targetDate, dryRun })
     attendanceRows,
     recentReservations,
     siteOfBranch,
+    siteLabel,
   });
 
   for (const w of result.warnings) console.warn(`  ⚠️ ${w}`);

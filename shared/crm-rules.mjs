@@ -329,6 +329,7 @@ function makeSuppressor(sentHistory, targetDate, keyOf) {
                      읽기에 실패해 옛 값만 남은 회원을 메우는 데만 쓴다.
                      ⚠️ 전량이 아니라 **min(기준일) 이후로 끊어** 넘길 것(하루 300~800행).
      siteOfBranch    (지점) => 사이트 slug. 출석 수가 사이트별이라 보정도 사이트별로 한다.
+     siteLabel       (사이트 slug) => 표시 이름('광교' · '청담·판교'). 마일스톤 멘트의 지점별 내역에 쓴다.
 
    출력 { messages, dormant, stats, warnings }
    ---------------------------------------------------------------------- */
@@ -345,6 +346,7 @@ export function buildCrm({
   attendanceRows = [],
   recentReservations = [],
   siteOfBranch = () => '',
+  siteLabel = (slug) => slug,
 }) {
   const R = ruleMap(rules);
   const warnings = [];
@@ -468,7 +470,7 @@ export function buildCrm({
 
     /* 예시멘트대체 — 같은 규칙 안에서 상황에 따라 문구를 바꿔야 할 때만 쓴다
        (지금은 first-paid 의 언리밋 분기 하나뿐). 비우면 규칙의 예시멘트를 그대로 쓴다. */
-    const push = (ruleId, 규칙키, extraVars, 근거, 예시멘트대체) => {
+    const push = (ruleId, 규칙키, extraVars, 근거, 예시멘트대체, 멘트꼬리 = '') => {
       const rule = R.get(ruleId);
       if (!rule || !rule.활성) return;
       if (suppressed(k, ruleId, 규칙키, rule.재발송억제일수)) return;
@@ -477,7 +479,7 @@ export function buildCrm({
         ...base,
         rule_id: ruleId,
         규칙키: String(규칙키 ?? ''),
-        멘트: renderTemplate(rule.템플릿, v),
+        멘트: renderTemplate(rule.템플릿, v) + 멘트꼬리,
         예시멘트: renderTemplate(예시멘트대체 || rule.예시멘트, v),
         근거: { ...근거, 그날회차: nth },
       });
@@ -532,6 +534,24 @@ export function buildCrm({
                ⚠️ 키는 문자열이다(JSON 객체라 숫자 키가 문자열로 저장된다). */
             const 멘트맵 = p.마일스톤멘트 && typeof p.마일스톤멘트 === 'object' ? p.마일스톤멘트 : null;
             const 개별멘트 = 멘트맵 ? String(멘트맵[String(hit)] ?? '').trim() : '';
+            /* 지점별 내역 — 출석이 두 사이트 이상에 있으면 멘트 뒤에 붙인다(2026-12-22 관리자 결정).
+               실사고: 반포 김민정님 200회차는 광교 194 + 반포 5 합산이었는데, 강사가 반포 화면만
+               보면 출석 6회라 틀린 멘트로 보였다. 회차는 전 지점 합산이 맞으므로 보내되,
+               강사가 어느 사이트에서 대조해야 하는지 알게 한다. 템플릿(DB)이 아니라 코드가 붙인다 —
+               관리자가 템플릿을 바꿔도 내역이 사라지지 않게.
+               ⚠️ 판단 기준은 "합산인가"가 아니라 "수업 지점 사이트 화면으로 대조할 수 없는가"다 —
+                  다른 사이트에서만 199회 다니다 반포 첫 수업이 200회차인 회원은 출석 사이트가 1곳이지만
+                  반포 화면은 0회다. 그때도 내역(`· 광교 199회`)을 붙인다.
+               구분자는 ' · ' — 슬랙 줄(slack.mjs lineFor)이 이미 ' — ' 로 멘트를 잇는다. */
+            const 수업사이트 = siteOfBranch(r.지점) || '';
+            const 지점별 = (att?.사이트별 || []).filter((s) => s.출석 > 0);
+            const 대조불가 =
+              지점별.length >= 2 || (지점별.length === 1 && 지점별[0].site !== 수업사이트);
+            const 지점별꼬리 = 대조불가
+              ? ` · ${지점별.map((s) => `${siteLabel(s.site) || s.site || '기타'} ${s.출석}회`).join(' + ')}${
+                  지점별.length >= 2 ? ' 합산' : ''
+                }`
+              : '';
             push('milestone', String(hit), { 마일스톤: hit, 누적횟수: 기준, 예정회차 }, {
               누적횟수: 기준,
               예정회차,
@@ -540,11 +560,12 @@ export function buildCrm({
               // 산출 근거를 남긴다 — 화면에서 "왜 이 숫자인가"를 되짚을 수 있어야 한다
               근거출처: 출석근거있음 ? '출석기록' : '차감횟수',
               출석사이트수: att ? att.사이트수 : 0,
+              ...(att ? { 사이트별출석: Object.fromEntries(att.사이트별.map((s) => [s.site, s.출석])) } : {}),
               차감누적: 누적횟수, // 옛 값도 남겨 둔다 — 둘이 얼마나 벌어지는지 추적용
               관측출석,
               등록건수: audit.등록건수,
               행수: audit.행수,
-            }, 개별멘트);
+            }, 개별멘트, 지점별꼬리);
           }
         }
       } else {
