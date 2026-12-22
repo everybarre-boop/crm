@@ -150,7 +150,7 @@ export const BRANCHES = [
 
    slug 는 비밀이 아니라 공개 서브도메인이라 기본값을 코드에 둔다(Secrets 6개가 준다).
    다른 스튜디오로 옮기면 SM_SLUG_* 환경변수로 덮어쓸 수 있다. */
-export const SITES = [
+const ALL_SITES = [
   {
     slug: process.env.SM_SLUG_MAIN || 'everybarre',
     label: '청담·판교',
@@ -161,7 +161,8 @@ export const SITES = [
   { slug: process.env.SM_SLUG_OKSU     || 'everybarre-oksu',     label: '옥수', branches: ['옥수'], defaultBranch: '옥수' },
   { slug: process.env.SM_SLUG_BANPO    || 'everybarre-banpo',    label: '반포', branches: ['반포'], defaultBranch: '반포' },
   { slug: process.env.SM_SLUG_SONGPA   || 'everybarre-songpa',   label: '송파', branches: ['송파'], defaultBranch: '송파' },
-].filter(
+];
+export const SITES = ALL_SITES.filter(
   (s) => !env.ONLY_BRANCHES.length || s.branches.some((b) => env.ONLY_BRANCHES.includes(b)),
 );
 
@@ -173,6 +174,14 @@ const _SITE_OF_BRANCH = new Map();
 for (const s of SITES) for (const b of s.branches) _SITE_OF_BRANCH.set(b, s.slug);
 export function siteOfBranch(branch) {
   return _SITE_OF_BRANCH.get(String(branch ?? '')) || '';
+}
+
+/* 사이트 slug → 표시 이름('광교' · '청담·판교'). 마일스톤 멘트의 지점별 출석 내역에 쓴다.
+   ⚠️ ONLY_BRANCHES 로 걸러진 SITES 가 아니라 전 사이트 기준이어야 한다 — 출석 기록은
+      스크랩 대상이 아닌 사이트에도 있다. */
+const _SITE_LABEL = new Map(ALL_SITES.map((s) => [s.slug, s.label]));
+export function siteLabel(slug) {
+  return _SITE_LABEL.get(String(slug ?? '')) || String(slug ?? '');
 }
 
 /* ----------------------------------------------------------------------

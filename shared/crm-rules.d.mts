@@ -62,6 +62,15 @@ export type BuildCrmInput = {
   today: string;
   targetDate: string;
   historyDays?: number;
+  historyStart?: string;
+  /** crm_attendance 행 — 회차·마일스톤의 근거(사이트별 출석 수) */
+  attendanceRows?: readonly Rec[];
+  /** 기준일 이후 보정용 reservations 행 */
+  recentReservations?: readonly Rec[];
+  /** 지점 → 사이트 slug */
+  siteOfBranch?: (branch: string) => string;
+  /** 사이트 slug → 표시 이름(마일스톤 멘트의 지점별 내역) */
+  siteLabel?: (slug: string) => string;
 };
 
 export type BuildCrmResult = {
